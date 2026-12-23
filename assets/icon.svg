@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
+  <title>starquake</title>
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#1e3a8a"/><stop offset="1" stop-color="#0f172a"/></linearGradient>
+    <linearGradient id="star" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f0f9ff"/><stop offset="1" stop-color="#38bdf8"/></linearGradient>
+  </defs>
+  <clipPath id="tile"><rect width="512" height="512" rx="112"/></clipPath>
+  <g clip-path="url(#tile)">
+    <rect width="512" height="512" fill="url(#sky)"/>
+    <path d="M0 326 L83.5 326.0 L127.2 326.0 L159.4 286.9 L191.6 376.6 L228.4 206.4 L272.1 411.1 L308.9 273.1 L341.1 351.3 L371.0 326.0 L428.5 326.0 H512 V512 H0 Z" fill="#bae6fd" stroke="#bae6fd" stroke-width="9" stroke-linejoin="round"/>
+    <path d="M0 376 L83.5 376.0 L127.2 376.0 L159.4 347.8 L191.6 412.4 L228.4 289.9 L272.1 437.3 L308.9 337.9 L341.1 394.2 L371.0 376.0 L428.5 376.0 H512 V512 H0 Z" fill="#38bdf8" stroke="#38bdf8" stroke-width="9" stroke-linejoin="round"/>
+    <path d="M0 424 L83.5 424.0 L127.2 424.0 L159.4 406.0 L191.6 447.3 L228.4 369.0 L272.1 463.1 L308.9 399.7 L341.1 435.6 L371.0 424.0 L428.5 424.0 H512 V512 H0 Z" fill="#0284c7" stroke="#0284c7" stroke-width="9" stroke-linejoin="round"/>
+    <path d="M0 468 L83.5 468.0 L127.2 468.0 L159.4 460.2 L191.6 478.1 L228.4 444.1 L272.1 485.0 L308.9 457.4 L341.1 473.1 L371.0 468.0 L428.5 468.0 H512 V512 H0 Z" fill="#075985" stroke="#075985" stroke-width="9" stroke-linejoin="round"/>
+    <path d="M328.5 67.4 A92 92 0 0 1 328.5 180.6" stroke="#bae6fd" stroke-width="11" fill="none" stroke-linecap="round" opacity="0.9"/><path d="M183.5 67.4 A92 92 0 0 0 183.5 180.6" stroke="#bae6fd" stroke-width="11" fill="none" stroke-linecap="round" opacity="0.9"/><path d="M356.9 45.2 A128 128 0 0 1 356.9 202.8" stroke="#bae6fd" stroke-width="11" fill="none" stroke-linecap="round" opacity="0.5"/><path d="M155.1 45.2 A128 128 0 0 0 155.1 202.8" stroke="#bae6fd" stroke-width="11" fill="none" stroke-linecap="round" opacity="0.5"/>
+    <polygon points="256.0,62.0 271.1,103.2 315.0,104.8 280.5,132.0 292.4,174.2 256.0,149.7 219.6,174.2 231.5,132.0 197.0,104.8 240.9,103.2" fill="url(#star)" stroke="#f0f9ff" stroke-width="6" stroke-linejoin="round"/>
+    <circle cx="70" cy="226" r="4" fill="#f0f9ff" opacity="0.5"/>
+    <circle cx="84" cy="72" r="5" fill="#f0f9ff" opacity="0.7"/>
+    <circle cx="440" cy="222" r="5" fill="#f0f9ff" opacity="0.6"/>
+  </g>
+</svg>

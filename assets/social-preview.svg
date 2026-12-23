@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="640" viewBox="0 0 1280 640">
+  <title>starquake</title>
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#1e3a8a"/><stop offset="1" stop-color="#0f172a"/></linearGradient>
+    <linearGradient id="star" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f0f9ff"/><stop offset="1" stop-color="#38bdf8"/></linearGradient>
+  </defs>
+  <rect width="1280" height="640" fill="url(#sky)"/>
+  <path d="M0 478 L882.5 478.0 L922.4 478.0 L951.8 442.3 L981.2 524.2 L1014.8 368.8 L1054.7 555.7 L1088.3 429.7 L1117.7 501.1 L1145.0 478.0 L1197.5 478.0 H1280 V640 H0 Z" fill="#bae6fd" stroke="#bae6fd" stroke-width="8" stroke-linejoin="round"/>
+    <path d="M0 526 L882.5 526.0 L922.4 526.0 L951.8 500.3 L981.2 559.3 L1014.8 447.4 L1054.7 581.9 L1088.3 491.2 L1117.7 542.6 L1145.0 526.0 L1197.5 526.0 H1280 V640 H0 Z" fill="#38bdf8" stroke="#38bdf8" stroke-width="8" stroke-linejoin="round"/>
+    <path d="M0 570 L882.5 570.0 L922.4 570.0 L951.8 553.6 L981.2 591.3 L1014.8 519.8 L1054.7 605.7 L1088.3 547.8 L1117.7 580.6 L1145.0 570.0 L1197.5 570.0 H1280 V640 H0 Z" fill="#0284c7" stroke="#0284c7" stroke-width="8" stroke-linejoin="round"/>
+    <path d="M0 610 L882.5 610.0 L922.4 610.0 L951.8 602.9 L981.2 619.2 L1014.8 588.2 L1054.7 625.5 L1088.3 600.3 L1117.7 614.6 L1145.0 610.0 L1197.5 610.0 H1280 V640 H0 Z" fill="#075985" stroke="#075985" stroke-width="8" stroke-linejoin="round"/>
+  <path d="M1125.1 123.5 A108 108 0 0 1 1125.1 256.5" stroke="#bae6fd" stroke-width="12" fill="none" stroke-linecap="round" opacity="0.9"/><path d="M954.9 123.5 A108 108 0 0 0 954.9 256.5" stroke="#bae6fd" stroke-width="12" fill="none" stroke-linecap="round" opacity="0.9"/><path d="M1158.2 97.7 A150 150 0 0 1 1158.2 282.3" stroke="#bae6fd" stroke-width="12" fill="none" stroke-linecap="round" opacity="0.5"/><path d="M921.8 97.7 A150 150 0 0 0 921.8 282.3" stroke="#bae6fd" stroke-width="12" fill="none" stroke-linecap="round" opacity="0.5"/>
+  <polygon points="1040.0,118.0 1057.6,165.8 1108.5,167.8 1068.4,199.2 1082.3,248.2 1040.0,219.9 997.7,248.2 1011.6,199.2 971.5,167.8 1022.4,165.8" fill="url(#star)" stroke="#f0f9ff" stroke-width="7" stroke-linejoin="round"/>
+  <circle cx="820" cy="96" r="5" fill="#f0f9ff" opacity="0.6"/>
+  <circle cx="1216" cy="330" r="5" fill="#f0f9ff" opacity="0.5"/>
+  <circle cx="730" cy="60" r="4" fill="#f0f9ff" opacity="0.5"/>
+  <text x="96" y="200" font-family="Liberation Sans, DejaVu Sans, sans-serif" font-size="112" font-weight="700" fill="#f8fafc">starquake</text>
+  <text x="100" y="272" font-family="Liberation Sans, DejaVu Sans, sans-serif" font-size="38" fill="#cbd5e1">Issue &amp; PR digest, twice a day</text>
+  <text x="100" y="330" font-family="Noto Sans CJK TC, sans-serif" font-size="34" fill="#94a3b8">所有 repo 的 issue 與 PR，每天兩次彙整到 Telegram</text>
+</svg>
