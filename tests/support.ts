@@ -61,7 +61,7 @@ interface GitHubRequest {
 }
 
 export interface World {
-  /** 依序回應 Updated 查詢；用完後重複最後一個。 */
+  /** Updated 查詢的各頁，由前一頁的 endCursor 接到下一頁。 */
   updated: Json[];
   open: Json[];
   timelines: Json[];
@@ -84,6 +84,25 @@ export function world(fields: Partial<World> = {}): World {
     now: NOW,
     ...fields,
   };
+}
+
+interface SearchPage {
+  search: { pageInfo: { endCursor: string | null }; nodes: (Json | null)[] };
+}
+
+/** 和 GitHub 對 fine-grained token 的行為相同：沒有 is:issue 或 is:pr 時回傳 0 筆，不報錯。 */
+function updatedPage(pages: Json[], { q, after }: GitHubRequest['variables']): Json {
+  const kind = { issue: 'Issue', pr: 'PullRequest' }[/ is:(issue|pr) /.exec(q ?? '')?.[1] ?? ''];
+  if (!kind) {
+    return searchPage([]);
+  }
+  const all = pages as unknown as SearchPage[];
+  const index = after ? all.findIndex(({ search }) => search.pageInfo.endCursor === after) + 1 : 0;
+  const { search } = all[index] ?? { search: {} };
+  const nodes = (search as SearchPage['search']).nodes.filter(
+    (node) => node === null || node.__typename === kind,
+  );
+  return { search: { ...search, nodes } };
 }
 
 /** 以假的 GitHub、Telegram 與 KV 組成執行環境，並記下所有請求。 */
@@ -113,8 +132,11 @@ export function harness(w: World, env: Partial<Env> = {}) {
       return w.github();
     }
     const name = /query (\w+)/.exec(body.query)?.[1];
-    const pages = { Updated: w.updated, OpenPulls: w.open, Timeline: w.timelines }[name ?? ''];
-    return Response.json({ data: next(pages ?? []) }, { headers: w.githubHeaders });
+    const data =
+      name === 'Updated'
+        ? updatedPage(w.updated, body.variables)
+        : next(name === 'OpenPulls' ? w.open : w.timelines);
+    return Response.json({ data }, { headers: w.githubHeaders });
   };
 
   const state = {

@@ -37,10 +37,11 @@ describe('時間範圍', () => {
     const w = world({ updated: [searchPage([opened(1)])] });
     const h = harness(w);
     await run(h.env, h.deps);
-    expect(h.requests[0]?.body.variables).toMatchObject({
-      q: 'user:octo-owner updated:>=2026-12-22T23:55:00Z sort:updated-asc',
-      since: '2026-12-22T23:55:00Z',
-    });
+    const since = '2026-12-22T23:55:00Z';
+    expect(h.requests.slice(0, 2).map(({ body }) => body.variables)).toMatchObject([
+      { q: `user:octo-owner is:issue updated:>=${since} sort:updated-asc`, since },
+      { q: `user:octo-owner is:pr updated:>=${since} sort:updated-asc`, since },
+    ]);
     expect(w.kv.get(STATE_KEY)).toBe(END);
   });
 
@@ -114,7 +115,7 @@ describe('分頁', () => {
       }),
     );
     await run(h.env, h.deps);
-    expect(h.requests[1]?.body.variables).toMatchObject({ id: 'octo-owner/alpha#1', after: 'c1' });
+    expect(h.requests[2]?.body.variables).toMatchObject({ id: 'octo-owner/alpha#1', after: 'c1' });
     expect(h.messages[0]?.text).toContain('新留言 2 則');
   });
 
@@ -137,7 +138,7 @@ describe('GraphQL 查詢', () => {
       }),
     );
     await run(h.env, h.deps);
-    const [updated, more] = h.requests.map(({ body }) => body.query);
+    const [updated, , more] = h.requests.map(({ body }) => body.query);
     for (const query of [updated, more]) {
       const [issue, pull] =
         (query ?? '').split('... on Issue {')[1]?.split('... on PullRequest {') ?? [];

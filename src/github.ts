@@ -183,15 +183,22 @@ export class GitHubClient {
   /** login 名下所有 repo 在 since 之後更新過的 issue 與 PR。 */
   async updatedItems(login: string, since: number): Promise<SearchResult<Item>> {
     const sinceText = isoSeconds(since);
-    const { items, truncated } = await this.search<RawItem>(UPDATED_QUERY, {
-      q: `user:${login} updated:>=${sinceText} sort:updated-asc`,
-      since: sinceText,
-    });
-    const parsed: Item[] = [];
-    for (const raw of items) {
-      parsed.push(parseItem(raw, await this.timeline(raw, sinceText)));
+    const raws: RawItem[] = [];
+    let truncated = false;
+    // 用 fine-grained token 搜尋時，沒有 is:issue 或 is:pr 會得到 0 筆而不報錯，所以分兩次查。
+    for (const kind of ['issue', 'pr']) {
+      const result = await this.search<RawItem>(UPDATED_QUERY, {
+        q: `user:${login} is:${kind} updated:>=${sinceText} sort:updated-asc`,
+        since: sinceText,
+      });
+      raws.push(...result.items);
+      truncated ||= result.truncated;
     }
-    return { items: parsed, truncated };
+    const items: Item[] = [];
+    for (const raw of raws) {
+      items.push(parseItem(raw, await this.timeline(raw, sinceText)));
+    }
+    return { items, truncated };
   }
 
   async openPulls(login: string): Promise<SearchResult<OpenPull>> {

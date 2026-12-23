@@ -21,7 +21,7 @@ npm run build
 
 `npm run format` 自動修正格式。
 
-改了 `src/github.ts` 的查詢時，另外用真實的 GitHub 跑一次。測試的假 GitHub 不驗證 GraphQL 語法，查詢寫錯時測試仍會通過。`preview` 用 `gh` 的登入身分查詢，結果印在終端機，不發到 Telegram：
+改了 `src/github.ts` 的查詢時，另外用真實的 GitHub 跑一次。測試的假 GitHub 不驗證 GraphQL 語法，查詢寫錯時測試仍會通過。`preview` 用 `gh` 的登入身分查詢，結果印在終端機，不發到 Telegram。`gh` 的 token 和正式環境的 fine-grained token 行為不同：後者的搜尋條件沒有 `is:issue` 或 `is:pr` 時得到 0 筆，也不報錯。
 
 ```sh
 npm run preview -- <GitHub 帳號> 2026-12-01T00:00:00Z
@@ -61,7 +61,7 @@ flowchart LR
 
 1. 從 KV 的 `last-end` 讀取起點；沒有紀錄時取 24 小時前。
 2. 結束時間取現在減 5 分鐘，留時間給 GitHub 更新搜尋索引。時間範圍含起點、不含結束時間。
-3. 查詢起點之後更新過的 issue 與 PR，以及目前開啟的 PR。後者用來計算 bot 未處理的 PR：久未更新的 PR 不在前一個查詢的結果裡。
+3. 分別查詢起點之後更新過的 issue、PR，以及目前開啟的 PR。後者用來計算 bot 未處理的 PR：久未更新的 PR 不在前一個查詢的結果裡。
 4. 篩選事件、產生訊息並發送。
 5. 把結束時間寫入 KV。
 
