@@ -27,6 +27,14 @@ npm run build
 npm run preview -- <GitHub 帳號> 2026-12-01T00:00:00Z
 ```
 
+要連同 Telegram 一起測試時，用 `scripts/dev.sh`。它把程式暫時跑在 Cloudflare 上，使用正式 Worker 已存的 secret，需要先部署過並執行 `npx wrangler login`：
+
+```sh
+scripts/dev.sh
+```
+
+看到 `Ready` 後開啟 `http://localhost:8799/`，按按鈕就彙整過去 1 天或 7 天，並真的發到 Telegram；沒有新動態時不發。它不讀寫正式的 KV，不影響下一次彙整。進入點是 `dev/index.ts`，只有它有網頁；不可以用 `dev/wrangler.jsonc` 部署。改了 `wrangler.jsonc` 的 `GITHUB_LOGIN` 時，`dev/wrangler.jsonc` 要一起改。
+
 ## 相依套件
 
 - 只有開發工具，沒有執行時的相依套件。新增執行時的相依套件前先確認真的需要：它的程式碼接觸得到 token。
@@ -92,4 +100,5 @@ flowchart LR
 
 - `assets/icon.svg`：夜空、藍色四層地層，地層起伏是地震儀的波形，上方的星發出震波。
 - `assets/social-preview.svg`：1280×640，GitHub 的社群分享圖。
-- 改了 SVG 時重新輸出同名的 PNG。社群分享圖要在 repo 的 Settings → General → Social preview 手動上傳。
+- `assets/favicon.ico`：`icon.svg` 的 16、32、48px 版本，給 `dev/` 的測試頁使用。
+- 改了 SVG 時重新輸出同名的 PNG 與 `favicon.ico`。社群分享圖要在 repo 的 Settings → General → Social preview 手動上傳。

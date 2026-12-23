@@ -44,7 +44,7 @@ You need Node.js 26 or later, a Cloudflare account and a Telegram bot. Turn on t
 
 1. Fork and clone this repository, then run `npm ci`.
 2. Edit `wrangler.jsonc`:
-   - Set `GITHUB_LOGIN` to your GitHub account.
+   - Set `GITHUB_LOGIN` to your GitHub account, also in `dev/wrangler.jsonc`.
    - Adjust `crons` if you want other times. They are in UTC; add an hour to the list for one more digest per day.
 3. Create a [fine-grained personal access token](https://github.com/settings/personal-access-tokens/new):
    - Repository access: **All repositories**.

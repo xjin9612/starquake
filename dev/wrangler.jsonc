@@ -1,0 +1,13 @@
+{
+  "$schema": "../node_modules/wrangler/config-schema.json",
+  // 只給 scripts/dev.sh 用，不可以 deploy：會用有 fetch 的測試頁覆蓋正式的 Worker。
+  // 名稱要和正式的 Worker 相同，才讀得到已存的 secret。
+  "name": "starquake",
+  "main": "index.ts",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": false,
+  "preview_urls": false,
+  "vars": { "GITHUB_LOGIN": "xjin9612" },
+  "rules": [{ "type": "Data", "globs": ["**/*.ico"], "fallthrough": true }],
+  "send_metrics": false
+}

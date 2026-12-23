@@ -44,7 +44,7 @@ owner/repo-b
 
 1. fork 並 clone 這個 repo，執行 `npm ci`。
 2. 編輯 `wrangler.jsonc`：
-   - `GITHUB_LOGIN` 改成你的 GitHub 帳號。
+   - `GITHUB_LOGIN` 改成你的 GitHub 帳號，`dev/wrangler.jsonc` 也要改。
    - 要改發送時間時調整 `crons`，時間是 UTC；多加一個小時就多發一次。
 3. 建立 [fine-grained personal access token](https://github.com/settings/personal-access-tokens/new)：
    - Repository access 選 **All repositories**。
