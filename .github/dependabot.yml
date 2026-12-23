@@ -1,0 +1,18 @@
+version: 2
+updates:
+  # 只提出發布滿 14 天的版本，與 .npmrc 的 min-release-age 一致。
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 14
+    groups:
+      dev:
+        patterns: ["*"]
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 14
