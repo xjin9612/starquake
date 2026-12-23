@@ -51,6 +51,27 @@ describe('時間範圍', () => {
     expect(h.requests[0]?.body.variables.since).toBe('2026-12-22T14:00:00Z');
   });
 
+  it.each([
+    ['查詢失敗', { github: () => new Response('', { status: 401 }) }, {}, 'HTTP 401'],
+    ['設定無效', {}, { GITHUB_LOGIN: '' }, 'GITHUB_LOGIN'],
+  ])('第一次執行因%s而失敗時，下一次從同一個起點查起', async (_name, fields, env, reason) => {
+    const w = world({ kv: new Map(), ...fields });
+    const first = harness(w, env);
+    await expect(run(first.env, first.deps)).rejects.toThrow(reason);
+
+    delete w.github;
+    w.now = NOW + 10 * 3600_000;
+    const second = harness(w);
+    await run(second.env, second.deps);
+    expect(second.requests[0]?.body.variables.since).toBe('2026-12-22T14:00:00Z');
+  });
+
+  it('第一次執行的兩次 KV 寫入之間隔 1 秒', async () => {
+    const h = harness(world({ kv: new Map() }));
+    await run(h.env, h.deps);
+    expect(h.sleeps).toEqual([1000]);
+  });
+
   it('距離上次不到 5 分鐘時不查詢，也不倒退時間', async () => {
     const w = world({ kv: new Map([[STATE_KEY, '2026-12-23T13:56:00.000Z']]) });
     const h = harness(w);

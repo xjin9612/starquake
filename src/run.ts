@@ -38,6 +38,8 @@ export async function run(env: Env, deps: Deps): Promise<void> {
 }
 
 async function sendDigest(env: Env, { now, fetch, sleep }: Deps): Promise<void> {
+  // 在檢查設定之前讀取：第一次執行因設定錯誤而失敗時，也要記下起點。
+  const start = await readStart(env, now, sleep);
   const login = githubLogin(env);
   const telegram = new TelegramClient(
     env.TELEGRAM_BOT_TOKEN,
@@ -46,7 +48,7 @@ async function sendDigest(env: Env, { now, fetch, sleep }: Deps): Promise<void> 
     fetch,
     sleep,
   );
-  const window = { start: await readStart(env, now), end: now - INDEX_DELAY };
+  const window = { start, end: now - INDEX_DELAY };
   if (window.start >= window.end) {
     console.log('距離上次彙整不到 5 分鐘，略過');
     return;
@@ -68,7 +70,7 @@ async function sendDigest(env: Env, { now, fetch, sleep }: Deps): Promise<void> 
   } else {
     console.log('沒有新動態，不發送');
   }
-  await writeStart(env, window.end);
+  await writeStart(env, window.end, '下次會重發這次的內容');
 }
 
 async function notifyFailure(env: Env, { fetch, sleep }: Deps, reason: string): Promise<void> {
@@ -85,7 +87,7 @@ async function notifyFailure(env: Env, { fetch, sleep }: Deps, reason: string): 
   }
 }
 
-async function readStart(env: Env, now: number): Promise<number> {
+async function readStart(env: Env, now: number, sleep: Sleep): Promise<number> {
   let value: string | null;
   try {
     value = await env.STATE.get(STATE_KEY);
@@ -93,7 +95,13 @@ async function readStart(env: Env, now: number): Promise<number> {
     throw new StepError('讀取 KV', '連線失敗');
   }
   if (value === null) {
-    return now - DAY;
+    // 先寫入起點，這次失敗時下一次才會從同一個起點補發。
+    const start = now - DAY;
+    await writeStart(env, start, '無法記下起點');
+    // KV 的同一個 key 每秒只能寫一次，彙整結束時還要再寫。
+    // https://developers.cloudflare.com/kv/platform/limits/
+    await sleep(1000);
+    return start;
   }
   const start = Date.parse(value);
   if (Number.isNaN(start)) {
@@ -102,11 +110,11 @@ async function readStart(env: Env, now: number): Promise<number> {
   return start;
 }
 
-async function writeStart(env: Env, end: number): Promise<void> {
+async function writeStart(env: Env, at: number, failure: string): Promise<void> {
   try {
-    await env.STATE.put(STATE_KEY, new Date(end).toISOString());
+    await env.STATE.put(STATE_KEY, new Date(at).toISOString());
   } catch {
-    throw new StepError('寫入 KV', '下次會重發這次的內容');
+    throw new StepError('寫入 KV', failure);
   }
 }
 
