@@ -1,0 +1,3 @@
+# 文字檔一律以 LF checkout，不受各環境的 core.autocrlf 影響。
+* text=auto eol=lf
+*.png binary

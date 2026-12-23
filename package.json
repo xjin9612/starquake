@@ -1,0 +1,25 @@
+{
+  "name": "starquake",
+  "private": true,
+  "license": "MIT",
+  "type": "module",
+  "engines": {
+    "node": ">=26"
+  },
+  "scripts": {
+    "lint": "biome ci .",
+    "format": "biome check --write .",
+    "typecheck": "tsc",
+    "test": "vitest run",
+    "build": "wrangler deploy --dry-run --outdir dist",
+    "deploy": "wrangler deploy",
+    "preview": "npm run --silent build && node scripts/preview.js"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "2.6.10",
+    "@cloudflare/workers-types": "5.20261207.1",
+    "typescript": "7.0.2",
+    "vitest": "5.1.2",
+    "wrangler": "4.172.1"
+  }
+}

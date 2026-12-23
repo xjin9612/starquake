@@ -1,0 +1,17 @@
+node_modules/
+
+# 執行產物
+dist/
+.wrangler/
+
+# 機敏設定
+.env
+.env.*
+.dev.vars
+.dev.vars.*
+
+# 本機工具設定
+.claude/
+CLAUDE.local.md
+.idea/
+.vscode/

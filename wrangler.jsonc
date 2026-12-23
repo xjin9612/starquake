@@ -1,0 +1,20 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "starquake",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-01",
+  // 沒有對外網址：關閉 workers.dev 與預覽網址，也不設定 routes。
+  "workers_dev": false,
+  "preview_urls": false,
+  // UTC 00:00 與 14:00，即台灣時間 08:00 與 22:00。
+  "triggers": { "crons": ["0 0,14 * * *"] },
+  "vars": {
+    // 要彙整的 GitHub 帳號；這個帳號自己的操作不通知。
+    "GITHUB_LOGIN": "xjin9612"
+  },
+  "secrets": { "required": ["GITHUB_TOKEN", "TELEGRAM_BOT_TOKEN", "TELEGRAM_CHAT_ID"] },
+  // id 由第一次 deploy 建立並寫回這裡；部署自己的版本時先刪除 id。
+  "kv_namespaces": [{ "binding": "STATE" }],
+  "send_metrics": false,
+  "observability": { "enabled": true }
+}
