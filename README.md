@@ -45,7 +45,6 @@ You need Node.js 26 or later, a Cloudflare account and a Telegram bot. Turn on t
 1. Fork and clone this repository, then run `npm ci`.
 2. Edit `wrangler.jsonc`:
    - Set `GITHUB_LOGIN` to your GitHub account.
-   - Remove the `id` in `kv_namespaces` if there is one. It belongs to the original author.
    - Adjust `crons` if you want other times. They are in UTC; add an hour to the list for one more digest per day.
 3. Create a [fine-grained personal access token](https://github.com/settings/personal-access-tokens/new):
    - Repository access: **All repositories**.
@@ -60,7 +59,8 @@ You need Node.js 26 or later, a Cloudflare account and a Telegram bot. Turn on t
    npx wrangler secret put TELEGRAM_THREAD_ID   # optional: ID of a topic in the group
    ```
 
-5. Run `npm run deploy`. The first deployment creates the KV namespace and writes its `id` to `wrangler.jsonc`.
+5. Open [Workers & Pages](https://dash.cloudflare.com/?to=/:account/workers-and-pages) in the Cloudflare dashboard once. This creates the `workers.dev` subdomain of your account, which Cloudflare requires before it accepts a schedule. starquake itself still gets no URL.
+6. Run `npm run deploy`. The first deployment creates the KV namespace; later ones reuse it.
 
 The first digest covers the previous 24 hours. To see a digest right away without sending it, run `npm run preview -- <your account>`. It uses the login of the [GitHub CLI](https://cli.github.com).
 

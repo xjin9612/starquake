@@ -13,7 +13,7 @@
     "GITHUB_LOGIN": "xjin9612"
   },
   "secrets": { "required": ["GITHUB_TOKEN", "TELEGRAM_BOT_TOKEN", "TELEGRAM_CHAT_ID"] },
-  // id 由第一次 deploy 建立並寫回這裡；部署自己的版本時先刪除 id。
+  // 不寫 id：第一次 deploy 建立 namespace，之後沿用。寫了 id，別人 fork 後就不能直接部署。
   "kv_namespaces": [{ "binding": "STATE" }],
   "send_metrics": false,
   "observability": { "enabled": true }

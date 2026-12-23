@@ -45,7 +45,6 @@ owner/repo-b
 1. fork 並 clone 這個 repo，執行 `npm ci`。
 2. 編輯 `wrangler.jsonc`：
    - `GITHUB_LOGIN` 改成你的 GitHub 帳號。
-   - `kv_namespaces` 裡有 `id` 時刪除，那是原作者的。
    - 要改發送時間時調整 `crons`，時間是 UTC；多加一個小時就多發一次。
 3. 建立 [fine-grained personal access token](https://github.com/settings/personal-access-tokens/new)：
    - Repository access 選 **All repositories**。
@@ -60,7 +59,8 @@ owner/repo-b
    npx wrangler secret put TELEGRAM_THREAD_ID   # 選填：群組裡某個主題的 ID
    ```
 
-5. 執行 `npm run deploy`。第一次部署會建立 KV namespace，並把 `id` 寫回 `wrangler.jsonc`。
+5. 在 Cloudflare 後台開啟一次 [Workers 和 Pages](https://dash.cloudflare.com/?to=/:account/workers-and-pages)。這會建立帳號的 `workers.dev` 子網域，Cloudflare 要先有它才接受排程。starquake 本身仍然沒有網址。
+6. 執行 `npm run deploy`。第一次部署會建立 KV namespace，之後的部署沿用同一個。
 
 第一次彙整涵蓋前 24 小時。想立刻看到內容但不發送時，執行 `npm run preview -- <你的帳號>`，它使用 [GitHub CLI](https://cli.github.com) 的登入身分。
 
