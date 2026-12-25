@@ -105,11 +105,22 @@ function updatedPage(pages: Json[], { q, after }: GitHubRequest['variables']): J
   return { search: { ...search, nodes } };
 }
 
+/** 同 updatedPage：沒有 is:pr 時回傳 0 筆。 */
+function openPage(
+  pages: Json[],
+  { q }: GitHubRequest['variables'],
+  next: (pages: Json[]) => Json,
+): Json {
+  return / is:pr /.test(q ?? '') ? next(pages) : searchPage([]);
+}
+
 /** 以假的 GitHub、Telegram 與 KV 組成執行環境，並記下所有請求。 */
 export function harness(w: World, env: Partial<Env> = {}) {
   const messages: { text: string; payload: Json; url: string }[] = [];
   const requests: { body: GitHubRequest; headers: Record<string, string> }[] = [];
   const sleeps: number[] = [];
+  // 等待與 KV 寫入的先後。
+  const calls: string[] = [];
   const next = (pages: Json[]): Json => {
     const page = pages.length > 1 ? pages.shift() : pages[0];
     return page ?? {};
@@ -135,13 +146,16 @@ export function harness(w: World, env: Partial<Env> = {}) {
     const data =
       name === 'Updated'
         ? updatedPage(w.updated, body.variables)
-        : next(name === 'OpenPulls' ? w.open : w.timelines);
+        : name === 'OpenPulls'
+          ? openPage(w.open, body.variables, next)
+          : next(w.timelines);
     return Response.json({ data }, { headers: w.githubHeaders });
   };
 
   const state = {
     get: async (key: string) => w.kv.get(key) ?? null,
     put: async (key: string, value: string) => {
+      calls.push('put');
       w.kv.set(key, value);
     },
   } as unknown as KVNamespace;
@@ -160,12 +174,14 @@ export function harness(w: World, env: Partial<Env> = {}) {
       now: w.now,
       fetch,
       sleep: async (ms: number) => {
+        calls.push(`sleep ${ms}`);
         sleeps.push(ms);
       },
     },
     messages,
     requests,
     sleeps,
+    calls,
   };
 }
 

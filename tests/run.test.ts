@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { Env } from '../src/config';
 import { parseExpiration } from '../src/github';
 import { run, STATE_KEY } from '../src/run';
 import { MAX_MESSAGE_LENGTH, splitMessage } from '../src/telegram';
@@ -70,7 +71,7 @@ describe('時間範圍', () => {
   it('第一次執行的兩次 KV 寫入之間隔 1 秒', async () => {
     const h = harness(world({ kv: new Map() }));
     await run(h.env, h.deps);
-    expect(h.sleeps).toEqual([1000]);
+    expect(h.calls).toEqual(['put', 'sleep 1000', 'put']);
   });
 
   it('距離上次不到 5 分鐘時不查詢，也不倒退時間', async () => {
@@ -86,6 +87,38 @@ describe('時間範圍', () => {
     const h = harness(w);
     await expect(run(h.env, h.deps)).rejects.toThrow('讀取 KV');
     expect(w.kv.get(STATE_KEY)).toBe('broken');
+  });
+});
+
+describe('KV 失敗', () => {
+  const down = async () => {
+    throw new Error('kv down');
+  };
+  const broken = (env: Env, state: Partial<KVNamespace>): Env => ({
+    ...env,
+    STATE: { ...env.STATE, ...state } as KVNamespace,
+  });
+
+  it('發送之後寫不進去時，起點不變並說明會重發', async () => {
+    const w = world({ updated: [searchPage([opened(1)])] });
+    const h = harness(w);
+    await expect(run(broken(h.env, { put: down }), h.deps)).rejects.toThrow('寫入 KV');
+    expect(h.messages[1]?.text).toBe('⚠️ starquake 執行失敗：寫入 KV（下次會重發這次的內容）');
+    expect(w.kv.get(STATE_KEY)).toBe(START);
+  });
+
+  it('讀不到時不當成第一次執行，也不查詢', async () => {
+    const w = world();
+    const h = harness(w);
+    const get = down as unknown as KVNamespace['get'];
+    await expect(run(broken(h.env, { get }), h.deps)).rejects.toThrow('讀取 KV（連線失敗）');
+    expect([h.requests, h.calls, w.kv.get(STATE_KEY)]).toEqual([[], [], START]);
+  });
+
+  it('第一次執行寫不進起點時不查詢', async () => {
+    const h = harness(world({ kv: new Map() }));
+    await expect(run(broken(h.env, { put: down }), h.deps)).rejects.toThrow('無法記下起點');
+    expect(h.requests).toEqual([]);
   });
 });
 
@@ -137,7 +170,11 @@ describe('分頁', () => {
       }),
     );
     await run(h.env, h.deps);
-    expect(h.requests[2]?.body.variables).toMatchObject({ id: 'octo-owner/alpha#1', after: 'c1' });
+    expect(h.requests[2]?.body.variables).toEqual({
+      id: 'octo-owner/alpha#1',
+      since: '2026-12-22T23:55:00Z',
+      after: 'c1',
+    });
     expect(h.messages[0]?.text).toContain('新留言 2 則');
   });
 
@@ -206,6 +243,7 @@ describe('GraphQL 查詢', () => {
         (query ?? '').split('... on Issue {')[1]?.split('... on PullRequest {') ?? [];
       expect(issue).toContain('... on ClosedEvent');
       expect(issue).not.toMatch(/PullRequestReview|MergedEvent|ReadyForReviewEvent/);
+      expect(issue).not.toMatch(/PULL_REQUEST_REVIEW|MERGED_EVENT|READY_FOR_REVIEW_EVENT/);
       expect(pull).toMatch(/PullRequestReview[\s\S]*MergedEvent[\s\S]*ReadyForReviewEvent/);
     }
   });
@@ -322,6 +360,54 @@ describe('失敗', () => {
     const h = harness(world(), env);
     await expect(run(h.env, h.deps)).rejects.toThrow(name);
     expect(h.requests).toEqual([]);
+  });
+
+  const limited = (status: number, seconds: string) =>
+    new Response('', { status, headers: { 'retry-after': seconds } });
+
+  it('GitHub 429 照 retry-after 等待後重試', async () => {
+    let calls = 0;
+    const github = () =>
+      ++calls === 1 ? limited(429, '60') : Response.json({ data: searchPage([]) });
+    const h = harness(world({ github }));
+    await run(h.env, h.deps);
+    expect(h.sleeps).toEqual([60_000]);
+  });
+
+  it.each([
+    [429, '61'],
+    [403, '30'],
+  ])('HTTP %i、retry-after %s 秒時不等待，直接失敗', async (status, seconds) => {
+    const w = world({ github: () => limited(status, seconds) });
+    const h = harness(w);
+    await expect(run(h.env, h.deps)).rejects.toThrow(`HTTP ${status}`);
+    expect([h.sleeps, h.requests.length, w.kv.get(STATE_KEY)]).toEqual([[], 1, START]);
+  });
+
+  it('每個請求都有逾時', async () => {
+    const h = harness(world({ updated: [searchPage([opened(1)])] }));
+    const signals: unknown[] = [];
+    const fetch = (url: string, init: RequestInit) => {
+      signals.push(init.signal);
+      return h.deps.fetch(url, init);
+    };
+    await run(h.env, { ...h.deps, fetch });
+    expect(signals).toHaveLength(4);
+    expect(signals.every((signal) => signal instanceof AbortSignal)).toBe(true);
+  });
+
+  it('失敗原因裡的 HTML 符號跳脫', async () => {
+    const github = () => Response.json({ errors: [{ type: '<b>' }] });
+    const h = harness(world({ github }));
+    await expect(run(h.env, h.deps)).rejects.toThrow('GraphQL <b>');
+    expect(h.messages[0]?.text).toContain('GraphQL &lt;b&gt;');
+  });
+
+  it('未預期的錯誤不把原始訊息寫進通知與 log', async () => {
+    const h = harness(world({ github: () => Response.json({ data: { search: null } }) }));
+    await expect(run(h.env, h.deps)).rejects.toThrow(TypeError);
+    expect(h.messages.map(({ text }) => text)).toEqual(['⚠️ starquake 執行失敗：未預期的錯誤']);
+    expect(logs).toEqual(['執行失敗：未預期的錯誤']);
   });
 
   it('log 不含 token、標題與 repo 名稱', async () => {

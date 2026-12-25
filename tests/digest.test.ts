@@ -170,6 +170,12 @@ describe('bot', () => {
     expect(lines[2]).toBe('• PR 新留言 1 則：#2 標題 2（bob）');
   });
 
+  it('bot 合併真人的 PR 照常列出', async () => {
+    const events = ['MergedEvent', 'ClosedEvent'].map((type) => event(type, T, bot('merge-queue')));
+    const merged = withEvents('PullRequest', events, { state: 'MERGED' });
+    expect(await linesFor([merged])).toContain('• PR 合併：#7 標題 7（merge-queue）');
+  });
+
   it('bot 開的 issue 與 bot 關閉別人的 issue 照常列出', async () => {
     const lines = await linesFor([
       item('Issue', 1, { createdAt: T, author: bot('watcher') }),
@@ -197,6 +203,23 @@ describe('訊息', () => {
       'octo-owner/beta',
       '• issue 開啟：#5 標題 5（alice）',
     ]);
+  });
+
+  it('網址與 bot 名稱裡的 HTML 符號也跳脫', async () => {
+    const url = 'https://github.com/octo-owner/alpha/issues/7?a="1"&b=2';
+    const h = harness(
+      world({
+        updated: [
+          searchPage([
+            item('Issue', 7, { createdAt: T, url }),
+            item('PullRequest', 8, { createdAt: T, author: bot('<b>&') }),
+          ]),
+        ],
+      }),
+    );
+    await run(h.env, h.deps);
+    expect(h.messages[0]?.text).toContain('issues/7?a=&quot;1&quot;&amp;b=2">');
+    expect(h.messages[0]?.text).toContain('• &lt;b&gt;&amp;：新開 1 個 PR');
   });
 
   it('標題的 HTML 與換行不影響訊息結構', async () => {
