@@ -55,7 +55,7 @@ export function searchPage(nodes: (Json | null)[], endCursor: string | null = nu
   };
 }
 
-interface GitHubRequest {
+export interface GitHubRequest {
   query: string;
   variables: Record<string, string | null>;
 }
@@ -67,7 +67,7 @@ export interface World {
   timelines: Json[];
   githubHeaders: Record<string, string>;
   /** 回傳 Response 時取代 GitHub 的預設回應。 */
-  github?: () => Response | Promise<Response>;
+  github?: (request: GitHubRequest) => Response | Promise<Response>;
   telegram: (text: string) => Response | Promise<Response>;
   kv: Map<string, string>;
   now: number;
@@ -129,7 +129,7 @@ export function harness(w: World, env: Partial<Env> = {}) {
     }
     requests.push({ body, headers: init.headers as Record<string, string> });
     if (w.github) {
-      return w.github();
+      return w.github(body);
     }
     const name = /query (\w+)/.exec(body.query)?.[1];
     const data =

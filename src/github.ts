@@ -186,9 +186,11 @@ export class GitHubClient {
     const raws: RawItem[] = [];
     let truncated = false;
     // 用 fine-grained token 搜尋時，沒有 is:issue 或 is:pr 會得到 0 筆而不報錯，所以分兩次查。
+    // 搜尋的游標是位移：依更新時間排序時，分頁期間有項目更新會讓後面的往前移，跳過一筆。
+    // 建立時間不變；由新到舊，分頁期間新增的項目只會讓後面的重複出現。
     for (const kind of ['issue', 'pr']) {
       const result = await this.search<RawItem>(UPDATED_QUERY, {
-        q: `user:${login} is:${kind} updated:>=${sinceText} sort:updated-asc`,
+        q: `user:${login} is:${kind} updated:>=${sinceText} sort:created-desc`,
         since: sinceText,
       });
       raws.push(...result.items);
@@ -218,7 +220,7 @@ export class GitHubClient {
     query: string,
     variables: Record<string, string>,
   ): Promise<SearchResult<T>> {
-    // 分頁期間有項目更新時，同一筆會出現在兩頁，所以依 id 去重。
+    // 分頁期間結果多出項目時，同一筆會出現在兩頁，所以依 id 去重。
     const found = new Map<string, T>();
     let after: string | null = null;
     let truncated = false;

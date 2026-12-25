@@ -4,6 +4,7 @@ import { run, STATE_KEY } from '../src/run';
 import { MAX_MESSAGE_LENGTH, splitMessage } from '../src/telegram';
 import {
   comment,
+  type GitHubRequest,
   harness,
   item,
   NOW,
@@ -39,8 +40,8 @@ describe('時間範圍', () => {
     await run(h.env, h.deps);
     const since = '2026-12-22T23:55:00Z';
     expect(h.requests.slice(0, 2).map(({ body }) => body.variables)).toMatchObject([
-      { q: `user:octo-owner is:issue updated:>=${since} sort:updated-asc`, since },
-      { q: `user:octo-owner is:pr updated:>=${since} sort:updated-asc`, since },
+      { q: `user:octo-owner is:issue updated:>=${since} sort:created-desc`, since },
+      { q: `user:octo-owner is:pr updated:>=${since} sort:created-desc`, since },
     ]);
     expect(w.kv.get(STATE_KEY)).toBe(END);
   });
@@ -138,6 +139,33 @@ describe('分頁', () => {
     await run(h.env, h.deps);
     expect(h.requests[2]?.body.variables).toMatchObject({ id: 'octo-owner/alpha#1', after: 'c1' });
     expect(h.messages[0]?.text).toContain('新留言 2 則');
+  });
+
+  it('分頁期間有項目更新時，其他項目不會漏掉', async () => {
+    // 游標是位移，每一頁都從當下的結果取，和 GitHub 相同。
+    const rows = Array.from({ length: 150 }, (_, i) => ({
+      created: i,
+      updated: i,
+      node: opened(i + 1),
+    }));
+    const github = ({ query, variables: { q, after } }: GitHubRequest) => {
+      if (!query.includes('query Updated') || !q?.includes(' is:issue ')) {
+        return Response.json({ data: searchPage([]) });
+      }
+      const [, key, order] = / sort:(created|updated)-(asc|desc)$/.exec(q) ?? [];
+      const by = key as 'created' | 'updated';
+      const sorted = rows.toSorted((a, b) => (order === 'asc' ? a[by] - b[by] : b[by] - a[by]));
+      const from = Number(after ?? 0);
+      const nodes = sorted.slice(from, from + 100).map(({ node }) => node);
+      for (const row of rows.slice(40, 60)) {
+        row.updated = 1000;
+      }
+      return Response.json({ data: searchPage(nodes, from === 0 ? '100' : null) });
+    };
+    const h = harness(world({ github }));
+    await run(h.env, h.deps);
+    const listed = h.messages.flatMap(({ text }) => visible(text).match(/#\d+/g) ?? []);
+    expect(new Set(listed).size).toBe(150);
   });
 
   it('超過搜尋上限時註明內容不完整', async () => {
