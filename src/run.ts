@@ -62,6 +62,7 @@ async function sendDigest(env: Env, { now, fetch, sleep }: Deps): Promise<void> 
   if (digests.length > 0 || updated.truncated || isFirstRunOfMonday(window)) {
     await telegram.send(
       renderDigest(digests, now, {
+        missed: updated.truncated,
         truncated: updated.truncated || open.truncated,
         tokenDaysLeft: daysLeft(github.tokenExpiresAt, now),
       }),

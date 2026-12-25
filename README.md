@@ -28,7 +28,7 @@ owner/repo-b
 - **Only what others did**: your own actions, bot comments, pushes, labels and assignments are left out.
 - **Bot pull requests in one line**: per repository, with the number still open.
 - **No public endpoint**: the Worker only runs on a schedule. It has no URL to call.
-- **Nothing gets lost**: when a run fails, you get a failure message and the next run covers the same period again.
+- **Failed runs are caught up**: when a run fails, you get a failure message and the next run covers the same period again. GitHub search returns at most 1,000 results: when more issues or more pull requests than that change in one period, the message says it is incomplete and the rest is not sent later.
 - **No runtime dependencies**.
 
 ## Before you start

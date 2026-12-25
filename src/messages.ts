@@ -2,7 +2,9 @@ import type { Line, RepoDigest } from './digest';
 import type { ActivityType } from './github';
 
 export interface Notes {
-  /** 搜尋結果不完整。 */
+  /** 更新過的項目超過搜尋的上限：起點照常前進，沒查到的不會補發。 */
+  missed: boolean;
+  /** 搜尋結果不完整，包含只有開啟中的 PR 超過上限時。 */
   truncated: boolean;
   /** GitHub token 剩下的天數；不需要提醒時是 undefined。 */
   tokenDaysLeft: number | undefined;
@@ -51,7 +53,8 @@ export function renderDigest(digests: RepoDigest[], now: number, notes: Notes): 
     blocks.push('沒有新動態');
   }
   if (notes.truncated) {
-    blocks.push('⚠️ 筆數超過 GitHub 搜尋的上限，這次的內容不完整');
+    const note = notes.missed ? '，沒列出的不會補發' : '';
+    blocks.push(`⚠️ 筆數超過 GitHub 搜尋的上限，這次的內容不完整${note}`);
   }
   if (notes.tokenDaysLeft !== undefined) {
     blocks.push(`⚠️ GitHub token 剩 ${notes.tokenDaysLeft} 天到期，請更換`);

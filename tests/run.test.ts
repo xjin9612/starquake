@@ -168,12 +168,25 @@ describe('分頁', () => {
     expect(new Set(listed).size).toBe(150);
   });
 
-  it('超過搜尋上限時註明內容不完整', async () => {
-    const page = searchPage([opened(1)]);
+  const overLimit = (nodes: Record<string, unknown>[]) => {
+    const page = searchPage(nodes);
     (page.search as { issueCount: number }).issueCount = 1001;
-    const h = harness(world({ updated: [page] }));
+    return page;
+  };
+
+  it('更新過的項目超過搜尋上限時，註明沒列出的不會補發', async () => {
+    const w = world({ updated: [overLimit([])] });
+    const h = harness(w);
     await run(h.env, h.deps);
-    expect(h.messages[0]?.text).toContain('不完整');
+    expect(visible(h.messages[0]?.text ?? '')).toContain('沒有新動態');
+    expect(h.messages[0]?.text).toContain('這次的內容不完整，沒列出的不會補發');
+    expect(w.kv.get(STATE_KEY)).toBe(END);
+  });
+
+  it('只有開啟中的 PR 超過搜尋上限時，只註明不完整', async () => {
+    const h = harness(world({ updated: [searchPage([opened(1)])], open: [overLimit([])] }));
+    await run(h.env, h.deps);
+    expect(h.messages[0]?.text).toMatch(/這次的內容不完整$/);
   });
 });
 
