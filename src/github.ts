@@ -98,7 +98,7 @@ const API_URL = 'https://api.github.com/graphql';
 const STEP = '查詢 GitHub';
 
 // GitHub 的搜尋最多回傳前 1000 筆。
-// https://docs.github.com/en/graphql/reference/queries#search
+// https://docs.github.com/en/graphql/reference/search
 const SEARCH_LIMIT = 1000;
 
 // GraphQL 拒絕不屬於該型別的 fragment，所以 issue 與 PR 分開寫。

@@ -33,7 +33,7 @@ npm run preview -- <GitHub 帳號> 2026-12-01T00:00:00Z
 scripts/dev.sh
 ```
 
-看到 `Ready` 後開啟 `http://localhost:8799/`，按按鈕就彙整過去 1 天或 7 天，並真的發到 Telegram；沒有新動態時不發。它不讀寫正式的 KV，不影響下一次彙整。進入點是 `dev/index.ts`，只有它有網頁；不可以用 `dev/wrangler.jsonc` 部署。改了 `wrangler.jsonc` 的 `GITHUB_LOGIN` 時，`dev/wrangler.jsonc` 要一起改。
+看到 `Ready` 後開啟 `http://localhost:8799/`，按按鈕就彙整過去 1 天或 7 天，並真的發到 Telegram；沒有新動態時不發，台灣時間的星期一除外。它不讀寫正式的 KV，不影響下一次彙整。進入點是 `dev/index.ts`，只有它有網頁；不可以用 `dev/wrangler.jsonc` 部署。改了 `wrangler.jsonc` 的 `GITHUB_LOGIN` 時，`dev/wrangler.jsonc` 要一起改。
 
 ## 相依套件
 
