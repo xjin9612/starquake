@@ -24,8 +24,10 @@ export interface Activity {
   actor: Actor;
 }
 
+export type Kind = 'issue' | 'pr';
+
 export interface Item {
-  kind: 'issue' | 'pr';
+  kind: Kind;
   repo: string;
   repoUrl: string;
   number: number;
@@ -36,9 +38,16 @@ export interface Item {
   activities: Activity[];
 }
 
-export interface OpenPull {
+/** 別人開的、還沒關閉的 issue 或 PR。 */
+export interface OpenItem {
+  kind: Kind;
   repo: string;
+  repoUrl: string;
+  number: number;
+  title: string;
+  url: string;
   author: Actor;
+  createdAt: number;
 }
 
 export interface SearchResult<T> {
@@ -84,10 +93,14 @@ interface RawItem {
   timelineItems: RawTimeline;
 }
 
-interface RawOpenPull {
+interface RawOpenItem {
   id: string;
+  number: number;
+  title: string;
+  url: string;
+  createdAt: string;
   author: RawActor | null;
-  repository: { nameWithOwner: string };
+  repository: { nameWithOwner: string; url: string };
 }
 
 interface SearchPage<T> {
@@ -159,13 +172,17 @@ query Timeline($id: ID!, $since: DateTime!, $after: String) {
   }
 }`;
 
-const OPEN_PULLS_QUERY = `
-query OpenPulls($q: String!, $after: String) {
+const OPEN_FIELDS =
+  'id number title url createdAt author { __typename login } repository { nameWithOwner url }';
+
+const OPEN_QUERY = `
+query Open($q: String!, $after: String) {
   search(query: $q, type: ISSUE, first: 100, after: $after) {
     issueCount
     pageInfo { hasNextPage endCursor }
     nodes {
-      ... on PullRequest { id author { __typename login } repository { nameWithOwner } }
+      ... on Issue { ${OPEN_FIELDS} }
+      ... on PullRequest { ${OPEN_FIELDS} }
     }
   }
 }`;
@@ -203,14 +220,21 @@ export class GitHubClient {
     return { items, truncated };
   }
 
-  async openPulls(login: string): Promise<SearchResult<OpenPull>> {
-    const { items, truncated } = await this.search<RawOpenPull>(OPEN_PULLS_QUERY, {
-      q: `user:${login} is:pr is:open sort:created-asc`,
+  /** login 名下的 repo 裡，別人開的、還沒關閉的項目，由舊到新。封存的 repo 無法處理，不列。 */
+  async openItems(login: string, kind: Kind): Promise<SearchResult<OpenItem>> {
+    const { items, truncated } = await this.search<RawOpenItem>(OPEN_QUERY, {
+      q: `user:${login} is:${kind} is:open archived:false -author:${login} sort:created-asc`,
     });
     return {
       items: items.map((raw) => ({
+        kind,
         repo: raw.repository.nameWithOwner,
+        repoUrl: raw.repository.url,
+        number: raw.number,
+        title: raw.title,
+        url: raw.url,
         author: parseActor(raw.author),
+        createdAt: Date.parse(raw.createdAt),
       })),
       truncated,
     };

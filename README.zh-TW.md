@@ -22,10 +22,16 @@ owner/repo-a
 
 owner/repo-b
 • dependabot：新開 5 個 PR，2 個未處理
+
+未處理（4）
+• repo-a PR：#15 支援自訂欄位（bob，5 天）
+• repo-a issue：#12 匯出 CSV 時亂碼（alice，不到 1 天）
+• repo-b：dependabot 2 個 PR
 ```
 
 - **涵蓋所有 repo**：公開與私有都包含，不必維護 repo 清單。
 - **只列別人的動作**：不列你自己的操作、bot 的留言、push、標籤與指派。
+- **每天提醒未處理的**：當天第一次彙整列出別人開的、還沒關閉的 issue 與 PR，直到關閉或合併。最多 20 行，不含封存的 repo。
 - **bot 的 PR 併成一行**：每個 repo 一行，附上未處理的數量。
 - **沒有對外網址**：Worker 只依排程執行，外人呼叫不到。
 - **失敗會補發**：執行失敗時發失敗通知，下一次執行從同一個起點補上。GitHub 搜尋最多回傳 1,000 筆：一段期間內更新的 issue 或 PR 超過時，訊息會註明不完整，其餘的不補發。
@@ -36,7 +42,7 @@ owner/repo-b
 - **費用**：Cloudflare Workers 與 KV 的免費方案就夠用（[Workers 限制](https://developers.cloudflare.com/workers/platform/limits/)、[KV 限制](https://developers.cloudflare.com/kv/platform/limits/)）。
 - **語言與時區**：訊息是繁體中文，時間是台灣時間（UTC+8）。
 - **Telegram 群組要設為私人**：訊息會出現私有 repo 的 issue 與 PR 標題。
-- **沒有新動態就不發**：每週一的第一次執行例外，一定會發，用來確認排程仍在運作。
+- **沒有新動態就不發**：有兩個例外。當天第一次執行時還有未處理的項目，會發送；每週一的第一次執行一定會發，用來確認排程仍在運作。
 
 ## 部署自己的版本
 

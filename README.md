@@ -22,10 +22,16 @@ owner/repo-a
 
 owner/repo-b
 • dependabot：新開 5 個 PR，2 個未處理
+
+未處理（4）
+• repo-a PR：#15 支援自訂欄位（bob，5 天）
+• repo-a issue：#12 匯出 CSV 時亂碼（alice，不到 1 天）
+• repo-b：dependabot 2 個 PR
 ```
 
 - **All your repositories**: public and private, without a repository list to maintain.
 - **Only what others did**: your own actions, bot comments, pushes, labels and assignments are left out.
+- **Daily reminder of what is still open**: the first digest of each day lists the issues and pull requests that others opened and that are not closed yet, until you close or merge them. At most 20 lines, without archived repositories.
 - **Bot pull requests in one line**: per repository, with the number still open.
 - **No public endpoint**: the Worker only runs on a schedule. It has no URL to call.
 - **Failed runs are caught up**: when a run fails, you get a failure message and the next run covers the same period again. GitHub search returns at most 1,000 results: when more issues or more pull requests than that change in one period, the message says it is incomplete and the rest is not sent later.
@@ -36,7 +42,7 @@ owner/repo-b
 - **Cost**: the free plans of Cloudflare Workers and KV are enough ([Workers limits](https://developers.cloudflare.com/workers/platform/limits/), [KV limits](https://developers.cloudflare.com/kv/platform/limits/)).
 - **Language and time zone**: messages are in Traditional Chinese and times are in Taiwan time (UTC+8).
 - **Use a private Telegram group**: titles of issues and pull requests in private repositories appear in the messages.
-- **No news, no message**: the exception is the first run of each Monday, which is always sent so you know the schedule still works.
+- **No news, no message**, with two exceptions: the first run of a day is sent when something is still open, and the first run of each Monday is always sent so you know the schedule still works.
 
 ## Deploy your own
 

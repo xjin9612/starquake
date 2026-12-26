@@ -63,7 +63,9 @@ export interface GitHubRequest {
 export interface World {
   /** Updated 查詢的各頁，由前一頁的 endCursor 接到下一頁。 */
   updated: Json[];
+  /** 還沒關閉的 PR。 */
   open: Json[];
+  openIssues: Json[];
   timelines: Json[];
   githubHeaders: Record<string, string>;
   /** 回傳 Response 時取代 GitHub 的預設回應。 */
@@ -77,6 +79,7 @@ export function world(fields: Partial<World> = {}): World {
   return {
     updated: [searchPage([])],
     open: [searchPage([])],
+    openIssues: [searchPage([])],
     timelines: [],
     githubHeaders: {},
     telegram: () => Response.json({ ok: true }),
@@ -105,13 +108,14 @@ function updatedPage(pages: Json[], { q, after }: GitHubRequest['variables']): J
   return { search: { ...search, nodes } };
 }
 
-/** 同 updatedPage：沒有 is:pr 時回傳 0 筆。 */
+/** 同 updatedPage：沒有 is:issue 或 is:pr 時回傳 0 筆。 */
 function openPage(
-  pages: Json[],
+  pages: { issues: Json[]; pulls: Json[] },
   { q }: GitHubRequest['variables'],
   next: (pages: Json[]) => Json,
 ): Json {
-  return / is:pr /.test(q ?? '') ? next(pages) : searchPage([]);
+  const kind = / is:(issue|pr) /.exec(q ?? '')?.[1];
+  return kind === 'pr' ? next(pages.pulls) : kind === 'issue' ? next(pages.issues) : searchPage([]);
 }
 
 /** 以假的 GitHub、Telegram 與 KV 組成執行環境，並記下所有請求。 */
@@ -146,8 +150,8 @@ export function harness(w: World, env: Partial<Env> = {}) {
     const data =
       name === 'Updated'
         ? updatedPage(w.updated, body.variables)
-        : name === 'OpenPulls'
-          ? openPage(w.open, body.variables, next)
+        : name === 'Open'
+          ? openPage({ issues: w.openIssues, pulls: w.open }, body.variables, next)
           : next(w.timelines);
     return Response.json({ data }, { headers: w.githubHeaders });
   };

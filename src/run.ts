@@ -1,5 +1,5 @@
 import { type Env, githubLogin, threadId } from './config';
-import { buildDigest, type Window } from './digest';
+import { buildDigest, buildPending, type Window } from './digest';
 import { StepError } from './errors';
 import { GitHubClient } from './github';
 import { renderDigest, renderFailure } from './messages';
@@ -56,18 +56,23 @@ async function sendDigest(env: Env, { now, fetch, sleep }: Deps): Promise<void> 
 
   const github = new GitHubClient(env.GITHUB_TOKEN, fetch, sleep);
   const updated = await github.updatedItems(login, window.start);
-  const open = await github.openPulls(login);
-  const digests = buildDigest(updated.items, open.items, window, login);
+  const pulls = await github.openItems(login, 'pr');
+  const digests = buildDigest(updated.items, pulls.items, window, login);
+  // 未處理的項目每天只列一次。
+  const first = isFirstRunOfDay(window);
+  const issues = first ? await github.openItems(login, 'issue') : { items: [], truncated: false };
+  const pending = buildPending(first ? [...issues.items, ...pulls.items] : []);
+  const waiting = pending.items.length + pending.bots.length > 0;
 
-  if (digests.length > 0 || updated.truncated || isFirstRunOfMonday(window)) {
+  if (digests.length > 0 || updated.truncated || waiting || (first && isMonday(window.end))) {
     await telegram.send(
-      renderDigest(digests, now, {
+      renderDigest(digests, pending, now, {
         missed: updated.truncated,
-        truncated: updated.truncated || open.truncated,
+        truncated: updated.truncated || pulls.truncated || issues.truncated,
         tokenDaysLeft: daysLeft(github.tokenExpiresAt, now),
       }),
     );
-    console.log(`已發送，${digests.length} 個 repo 有新動態`);
+    console.log(`已發送，${digests.length} 個 repo 有新動態${waiting ? '，附上未處理的項目' : ''}`);
   } else {
     console.log('沒有新動態，不發送');
   }
@@ -119,11 +124,19 @@ async function writeStart(env: Env, at: number, failure: string): Promise<void> 
   }
 }
 
-/** 台灣時間的星期一，而且上次彙整在星期一之前。 */
-function isFirstRunOfMonday({ start, end }: Window): boolean {
-  const day = Math.floor((end + TAIPEI_OFFSET) / DAY);
+/** 台灣時間的日期，從 1970-01-01 起算的天數。 */
+function taipeiDay(at: number): number {
+  return Math.floor((at + TAIPEI_OFFSET) / DAY);
+}
+
+/** 上次彙整在今天之前。早上那次失敗時，由當天的下一次補上。 */
+function isFirstRunOfDay({ start, end }: Window): boolean {
+  return taipeiDay(start) < taipeiDay(end);
+}
+
+function isMonday(at: number): boolean {
   // 1970-01-01 是星期四，所以第 4 天是星期一。
-  return day % 7 === 4 && Math.floor((start + TAIPEI_OFFSET) / DAY) < day;
+  return taipeiDay(at) % 7 === 4;
 }
 
 function daysLeft(expiresAt: number | undefined, now: number): number | undefined {

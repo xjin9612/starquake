@@ -33,7 +33,7 @@ npm run preview -- <GitHub 帳號> 2026-12-01T00:00:00Z
 scripts/dev.sh
 ```
 
-看到 `Ready` 後開啟 `http://localhost:8799/`，按按鈕就彙整過去 1 天或 7 天，並真的發到 Telegram；沒有新動態時不發，台灣時間的星期一除外。它不讀寫正式的 KV，不影響下一次彙整。進入點是 `dev/index.ts`，只有它有網頁；不可以用 `dev/wrangler.jsonc` 部署。改了 `wrangler.jsonc` 的 `GITHUB_LOGIN` 時，`dev/wrangler.jsonc` 要一起改。
+看到 `Ready` 後開啟 `http://localhost:8799/`，按按鈕就彙整過去 1 天或 7 天，並真的發到 Telegram；沒有新動態時不發，還有未處理的項目時與台灣時間的星期一除外。它不讀寫正式的 KV，不影響下一次彙整。進入點是 `dev/index.ts`，只有它有網頁；不可以用 `dev/wrangler.jsonc` 部署。改了 `wrangler.jsonc` 的 `GITHUB_LOGIN` 時，`dev/wrangler.jsonc` 要一起改。
 
 ## 相依套件
 
@@ -69,7 +69,7 @@ flowchart LR
 
 1. 從 KV 的 `last-end` 讀取起點；沒有紀錄時取 24 小時前，並先寫入 KV。
 2. 結束時間取現在減 5 分鐘，留時間給 GitHub 更新搜尋索引。時間範圍含起點、不含結束時間。
-3. 分別查詢起點之後更新過的 issue、PR，以及目前開啟的 PR。後者用來計算 bot 未處理的 PR：久未更新的 PR 不在前一個查詢的結果裡。
+3. 分別查詢起點之後更新過的 issue、PR，以及別人開的、目前還沒關閉的 PR；當天第一次彙整時也查還沒關閉的 issue。久未更新的項目不在前一個查詢的結果裡，所以另外查。
 4. 篩選事件、產生訊息並發送。
 5. 把結束時間寫入 KV。
 
@@ -90,6 +90,10 @@ flowchart LR
 
 - 同一個 issue 或 PR 的多個事件併成一行。
 - 合併 PR 時 GitHub 同時記一個 `ClosedEvent`，只列合併。
+- 新動態只通知一次。當天（台灣時間）第一次彙整另外列出「未處理」：別人開的、還沒關閉的 issue 與 PR。
+  - 真人開的由舊到新，一個一行；bot 開的依 repo、帳號與種類併成一行，排在後面。最多 20 行，其餘只寫數量。
+  - 自己開的不列，別人在上面留言也一樣。封存的 repo 要解除封存才能關閉項目，也不列。
+  - 早上那次失敗時，由當天的下一次列出。
 
 ## 安全
 

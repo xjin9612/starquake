@@ -1,4 +1,4 @@
-import type { Activity, ActivityType, Item, OpenPull } from './github';
+import type { Activity, ActivityType, Item, Kind, OpenItem } from './github';
 
 /** 含 start，不含 end。 */
 export interface Window {
@@ -26,6 +26,21 @@ export interface RepoDigest {
   bots: BotLine[];
 }
 
+/** 同一個 repo 裡同一個 bot 開的，併成一行。 */
+export interface PendingBot {
+  repo: string;
+  url: string;
+  login: string;
+  kind: Kind;
+  count: number;
+}
+
+export interface Pending {
+  /** 真人開的，由舊到新。 */
+  items: OpenItem[];
+  bots: PendingBot[];
+}
+
 const REMARKS: ReadonlySet<ActivityType> = new Set([
   'comment',
   'approved',
@@ -36,7 +51,7 @@ const REMARKS: ReadonlySet<ActivityType> = new Set([
 
 export function buildDigest(
   items: Item[],
-  openPulls: OpenPull[],
+  openPulls: OpenItem[],
   window: Window,
   login: string,
 ): RepoDigest[] {
@@ -77,6 +92,20 @@ export function buildDigest(
     digest.lines.sort((a, b) => a.item.number - b.item.number);
   }
   return digests;
+}
+
+export function buildPending(open: OpenItem[]): Pending {
+  const bots = new Map<string, PendingBot>();
+  for (const { repo, repoUrl, author, kind } of open.filter(({ author }) => author.isBot)) {
+    const key = `${repo} ${author.login} ${kind}`;
+    const bot = bots.get(key) ?? { repo, url: repoUrl, login: author.login, kind, count: 0 };
+    bot.count++;
+    bots.set(key, bot);
+  }
+  return {
+    items: open.filter(({ author }) => !author.isBot).sort((a, b) => a.createdAt - b.createdAt),
+    bots: [...bots.values()].sort((a, b) => a.repo.localeCompare(b.repo)),
+  };
 }
 
 function isShown({ type, actor }: Activity, botPull: boolean, login: string): boolean {
