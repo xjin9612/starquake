@@ -14,7 +14,7 @@
 starquake 彙整你名下所有 repo 的 issue 與 PR 動態，每天兩次發到 Telegram，在 Cloudflare Workers 上執行。它和 [starstrata](https://github.com/xjin9612/starstrata)、[starcore](https://github.com/xjin9612/starcore)、[starfault](https://github.com/xjin9612/starfault) 屬於同一個家族，共用 Telegram bot。
 
 ```
-Issue 與 PR 彙整　12/23 22:00
+Issue 與 PR 彙整　12/23 08:00
 
 owner/repo-a
 • issue 開啟：#12 匯出 CSV 時亂碼（alice）
@@ -24,14 +24,14 @@ owner/repo-b
 • dependabot：新開 5 個 PR，2 個未處理
 
 未處理（4）
-• repo-a PR：#15 支援自訂欄位（bob，5 天）
 • repo-a issue：#12 匯出 CSV 時亂碼（alice，不到 1 天）
+• repo-a PR：#15 支援自訂欄位（bob，5 天）
 • repo-b：dependabot 2 個 PR
 ```
 
 - **涵蓋所有 repo**：公開與私有都包含，不必維護 repo 清單。
 - **只列別人的動作**：不列你自己的操作、bot 的留言、push、標籤與指派。
-- **每天提醒未處理的**：當天第一次彙整列出別人開的、還沒關閉的 issue 與 PR，直到關閉或合併。最多 20 行，不含封存的 repo。
+- **每天提醒未處理的**：當天第一次彙整列出別人開的、還沒關閉的 issue 與 PR，直到關閉或合併，新的在前。真人開的最多列 20 個，其餘只寫數量；不含封存的 repo。
 - **bot 的 PR 併成一行**：每個 repo 一行，附上未處理的數量。
 - **沒有對外網址**：Worker 只依排程執行，外人呼叫不到。
 - **失敗會補發**：執行失敗時發失敗通知，下一次執行從同一個起點補上。GitHub 搜尋最多回傳 1,000 筆：一段期間內更新的 issue 或 PR 超過時，訊息會註明不完整，其餘的不補發。

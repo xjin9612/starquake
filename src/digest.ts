@@ -36,7 +36,7 @@ export interface PendingBot {
 }
 
 export interface Pending {
-  /** 真人開的，由舊到新。 */
+  /** 真人開的，由新到舊。 */
   items: OpenItem[];
   bots: PendingBot[];
 }
@@ -103,7 +103,7 @@ export function buildPending(open: OpenItem[]): Pending {
     bots.set(key, bot);
   }
   return {
-    items: open.filter(({ author }) => !author.isBot).sort((a, b) => a.createdAt - b.createdAt),
+    items: open.filter(({ author }) => !author.isBot).sort((a, b) => b.createdAt - a.createdAt),
     bots: [...bots.values()].sort((a, b) => a.repo.localeCompare(b.repo)),
   };
 }

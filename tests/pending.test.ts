@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { run, STATE_KEY } from '../src/run';
 import { bot, harness, item, searchPage, user, visible, type World, world } from './support';
 
@@ -27,7 +27,7 @@ async function linesFor(fields: Partial<World>, at = MORNING): Promise<string[]>
 }
 
 describe('未處理的項目', () => {
-  it('每天第一次彙整時由舊到新列出，沒有新動態也發送', async () => {
+  it('每天第一次彙整時由新到舊列出，沒有新動態也發送', async () => {
     const lines = await linesFor({
       openIssues: [searchPage([issue(12, '2026-12-21T00:00:00Z')])],
       open: [
@@ -42,10 +42,10 @@ describe('未處理的項目', () => {
       'Issue 與 PR 彙整　12/23 08:00',
       '沒有新動態',
       '未處理（4）',
-      '• beta PR：#15 標題 15（bob，4 天）',
-      '• alpha issue：#12 標題 12（alice，2 天）',
-      '• alpha PR：#17 標題 17（alice，1 天）',
       '• alpha PR：#16 標題 16（alice，不到 1 天）',
+      '• alpha PR：#17 標題 17（alice，1 天）',
+      '• alpha issue：#12 標題 12（alice，2 天）',
+      '• beta PR：#15 標題 15（bob，4 天）',
     ]);
   });
 
@@ -86,7 +86,7 @@ describe('未處理的項目', () => {
     const queries = h.requests.map(({ body }) => body.variables.q);
     for (const kind of ['issue', 'pr']) {
       expect(queries).toContain(
-        `user:octo-owner is:${kind} is:open archived:false -author:octo-owner sort:created-asc`,
+        `user:octo-owner is:${kind} is:open archived:false -author:octo-owner sort:created-desc`,
       );
     }
     expect(h.messages).toEqual([]);
@@ -103,31 +103,56 @@ describe('未處理的項目', () => {
           pull(3, at, by('renovate')),
           pull(4, at, by('renovate')),
           pull(5, at),
+          pull(6, at, by('dependabot')),
         ]),
       ],
     });
     expect(lines.slice(2)).toEqual([
-      '未處理（5）',
+      '未處理（6）',
       '• alpha PR：#5 標題 5（alice，22 天）',
       '• alpha：renovate 1 個 issue',
       '• alpha：renovate 2 個 PR',
+      '• alpha：dependabot 1 個 PR',
       '• beta：dependabot 1 個 PR',
     ]);
   });
 
-  it('最多列 20 行，其餘只寫數量', async () => {
-    const open = Array.from({ length: 20 }, (_, i) => pull(i + 1, '2026-12-01T00:00:00Z'));
+  it('真人開的最多列 20 個，沒列出的是較早的；bot 的全部列出', async () => {
+    const old = Array.from({ length: 20 }, (_, i) => pull(i + 1, '2026-12-01T00:00:00Z'));
+    const newest = issue(99, '2026-12-22T01:00:00Z');
     const bots = [21, 22].map((n) =>
       pull(n, '2026-12-01T00:00:00Z', { author: bot('dependabot') }),
     );
-    const full = await linesFor({ open: [searchPage(open)] });
-    expect([full[2], full.length, full.at(-1)]).toEqual([
-      '未處理（20）',
-      23,
-      '• alpha PR：#20 標題 20（alice，22 天）',
+    const full = await linesFor({ open: [searchPage(old)] });
+    expect([full[2], full.length]).toEqual(['未處理（20）', 23]);
+    const more = await linesFor({
+      openIssues: [searchPage([newest])],
+      open: [searchPage([...old, ...bots])],
+    });
+    expect([...more.slice(2, 4), ...more.slice(-2)]).toEqual([
+      '未處理（23）',
+      '• alpha issue：#99 標題 99（alice，不到 1 天）',
+      '…另外 1 個較早的沒有列出',
+      '• alpha：dependabot 2 個 PR',
     ]);
-    const more = await linesFor({ open: [searchPage([...open, ...bots])] });
-    expect([more[2], more.length, more.at(-1)]).toEqual(['未處理（22）', 24, '…其餘 2 個沒有列出']);
+    expect(more).toHaveLength(25);
+  });
+
+  it('超過一頁時讀完', async () => {
+    const at = '2026-12-01T00:00:00Z';
+    const open = [searchPage([pull(1, at)], 'c1'), searchPage([pull(2, at)])];
+    expect(await linesFor({ open })).toContain('未處理（2）');
+  });
+
+  it('log 不含標題、帳號與 repo 名稱', async () => {
+    const logs: string[] = [];
+    const log = vi.spyOn(console, 'log').mockImplementation((...args) => {
+      logs.push(args.join(' '));
+    });
+    const at = '2026-12-01T00:00:00Z';
+    await linesFor({ open: [searchPage([pull(1, at), pull(2, at, { author: bot('renovate') })])] });
+    log.mockRestore();
+    expect(logs).toEqual(['已發送，0 個 repo 有新動態，附上未處理的項目']);
   });
 
   it('標題、帳號與網址的 HTML 符號跳脫', async () => {
@@ -141,11 +166,13 @@ describe('未處理的項目', () => {
           }),
         ]),
       ],
+      open: [searchPage([pull(8, '2026-12-01T00:00:00Z', { author: bot('<b>') })])],
     });
     await run(h.env, h.deps);
-    expect(h.messages[0]?.text.split('\n').at(-1)).toBe(
+    expect(h.messages[0]?.text.split('\n').slice(-2)).toEqual([
       '• alpha issue：<a href="https://github.com/a?b=&quot;1&quot;">#7 &lt;b&gt;&amp;</a>（&lt;i&gt;，22 天）',
-    );
+      '• <a href="https://github.com/octo-owner/alpha">alpha</a>：&lt;b&gt; 1 個 PR',
+    ]);
   });
 
   it('還沒關閉的 issue 超過搜尋上限時註明不完整', async () => {

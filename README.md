@@ -14,7 +14,7 @@
 starquake collects issue and pull request activity across all repositories you own and sends it to Telegram as one digest, twice a day. It runs on Cloudflare Workers. It belongs to the same family as [starstrata](https://github.com/xjin9612/starstrata), [starcore](https://github.com/xjin9612/starcore) and [starfault](https://github.com/xjin9612/starfault), and shares their Telegram bot.
 
 ```
-Issue 與 PR 彙整　12/23 22:00
+Issue 與 PR 彙整　12/23 08:00
 
 owner/repo-a
 • issue 開啟：#12 匯出 CSV 時亂碼（alice）
@@ -24,14 +24,14 @@ owner/repo-b
 • dependabot：新開 5 個 PR，2 個未處理
 
 未處理（4）
-• repo-a PR：#15 支援自訂欄位（bob，5 天）
 • repo-a issue：#12 匯出 CSV 時亂碼（alice，不到 1 天）
+• repo-a PR：#15 支援自訂欄位（bob，5 天）
 • repo-b：dependabot 2 個 PR
 ```
 
 - **All your repositories**: public and private, without a repository list to maintain.
 - **Only what others did**: your own actions, bot comments, pushes, labels and assignments are left out.
-- **Daily reminder of what is still open**: the first digest of each day lists the issues and pull requests that others opened and that are not closed yet, until you close or merge them. At most 20 lines, without archived repositories.
+- **Daily reminder of what is still open**: the first digest of each day lists the issues and pull requests that others opened and that are not closed yet, until you close or merge them, newest first. At most 20 opened by people are listed and the rest are counted; archived repositories are left out.
 - **Bot pull requests in one line**: per repository, with the number still open.
 - **No public endpoint**: the Worker only runs on a schedule. It has no URL to call.
 - **Failed runs are caught up**: when a run fails, you get a failure message and the next run covers the same period again. GitHub search returns at most 1,000 results: when more issues or more pull requests than that change in one period, the message says it is incomplete and the rest is not sent later.

@@ -27,7 +27,8 @@ const KINDS: Record<Kind, string> = { issue: 'issue', pr: 'PR' };
 
 const MAX_ACTORS = 3;
 
-const MAX_PENDING_LINES = 20;
+/** 真人開的最多列幾個；bot 的每個 repo 併成一行，全部列出。 */
+const MAX_PENDING_ITEMS = 20;
 
 const DAY = 24 * 60 * 60_000;
 
@@ -81,16 +82,13 @@ export function renderFailure(reason: string): string {
 }
 
 function renderPending({ items, bots }: Pending, now: number): string {
-  const lines = [
-    ...items.map((item) => ({ text: renderPendingItem(item, now), count: 1 })),
-    ...bots.map((bot) => ({ text: renderPendingBot(bot), count: bot.count })),
-  ];
-  const sum = (part: typeof lines) => part.reduce((total, { count }) => total + count, 0);
-  const rest = sum(lines.slice(MAX_PENDING_LINES));
+  const total = bots.reduce((sum, { count }) => sum + count, items.length);
+  const older = items.length - MAX_PENDING_ITEMS;
   return [
-    `<b>未處理（${sum(lines)}）</b>`,
-    ...lines.slice(0, MAX_PENDING_LINES).map(({ text }) => text),
-    ...(rest ? [`…其餘 ${rest} 個沒有列出`] : []),
+    `<b>未處理（${total}）</b>`,
+    ...items.slice(0, MAX_PENDING_ITEMS).map((item) => renderPendingItem(item, now)),
+    ...(older > 0 ? [`…另外 ${older} 個較早的沒有列出`] : []),
+    ...bots.map(renderPendingBot),
   ].join('\n');
 }
 

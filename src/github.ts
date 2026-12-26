@@ -220,10 +220,10 @@ export class GitHubClient {
     return { items, truncated };
   }
 
-  /** login 名下的 repo 裡，別人開的、還沒關閉的項目，由舊到新。封存的 repo 無法處理，不列。 */
+  /** login 名下的 repo 裡，別人開的、還沒關閉的項目，由新到舊。封存的 repo 無法處理，不列。 */
   async openItems(login: string, kind: Kind): Promise<SearchResult<OpenItem>> {
     const { items, truncated } = await this.search<RawOpenItem>(OPEN_QUERY, {
-      q: `user:${login} is:${kind} is:open archived:false -author:${login} sort:created-asc`,
+      q: `user:${login} is:${kind} is:open archived:false -author:${login} sort:created-desc`,
     });
     return {
       items: items.map((raw) => ({
